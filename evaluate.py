@@ -3,10 +3,12 @@ import json
 import numpy as np
 from digits import load, shade
 
-cards = np.array([[int(c) for c in card] for card in json.load(open("cards.json"))])
 images, labels = load("t10k")
-covered = shade(images) @ cards.T            # dots covered on each of the ten cards
-guess = covered.argmax(1)                    # argmax takes the first, so the smaller digit wins a tie
-print(f"{(guess == labels).mean():.2%} of {len(labels)} right")
-for d in range(10):
-    print(d, f"{(guess[labels == d] == d).mean():.1%}")
+squares = shade(images)
+for name in ("cards", "cards-20", "cards-30", "cards-50"):
+    cards = np.array([[int(c) for c in card] for card in json.load(open(name + ".json"))])
+    per_digit = len(cards) // 10                 # cards are stored digit by digit
+    covered = squares @ cards.T                  # dots covered on every card
+    guess = covered.argmax(1) // per_digit       # argmax takes the first, so the smaller digit wins a tie
+    print(f"{len(cards)} cards: {(guess == labels).mean():.2%} right, about {covered.sum(1).mean():.0f} dots to count")
+    print("   " + "  ".join(f"{d}: {(guess[labels == d] == d).mean():.1%}" for d in range(10)))

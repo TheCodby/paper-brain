@@ -1,30 +1,10 @@
 """Learn the ten cards by moving one dot at a time. Writes trained.json and compares it with cards.json."""
 import json
 import numpy as np
-from digits import H, W, load, shade
+from digits import H, W, load, shade, with_sloppy_copies
 
 DOTS, SHARP, MOVES = 76, .9, 2024            # dots per card, softness of the score, where the published run stops
 rng = np.random.default_rng(7)
-
-
-def shift(X, dy, dx):
-    G = X.reshape(-1, H, W)
-    Z = np.zeros_like(G)
-    Z[:, max(0, dy):H + min(0, dy), max(0, dx):W + min(0, dx)] = \
-        G[:, max(0, -dy):H + min(0, -dy), max(0, -dx):W + min(0, -dx)]
-    return Z.reshape(len(X), -1)
-
-
-def with_sloppy_copies(X, y, moved=.3, flipped=.02):
-    """Add a copy where some digits sit one square off and a few squares are shaded wrongly."""
-    O = X.copy()
-    which = rng.integers(0, 8, len(X))
-    use = rng.random(len(X)) < moved
-    for i, (a, b) in enumerate([(0, 1), (0, -1), (1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1)]):
-        m = use & (which == i)
-        O[m] = shift(X[m], a, b)
-    O = np.abs(O - (rng.random(O.shape) < flipped)).astype(np.float32)
-    return np.concatenate([X, O]), np.concatenate([y, y])
 
 
 def loss(S, k):
@@ -35,7 +15,7 @@ def loss(S, k):
 
 images, y = load("train")
 X = shade(images)
-Xa, ya = with_sloppy_copies(X[:50000], y[:50000])
+Xa, ya = with_sloppy_copies(X[:50000], y[:50000], rng)
 V, yv = X[50000:], y[50000:]                 # practice digits: watched, never learned from
 
 Q = np.zeros((H * W, 10), np.float32)

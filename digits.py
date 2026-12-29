@@ -41,3 +41,23 @@ def shade(images, min_ink=.2, thin=.45):
         M = M[:, i] * (1 - f) + M[:, i + 1] * f
         out[n] = ((M[1:, 1:] - M[:-1, 1:] - M[1:, :-1] + M[:-1, :-1]) / (sy * sx) > min_ink).ravel()
     return out
+
+
+def shift(X, dy, dx):
+    G = X.reshape(-1, H, W)
+    Z = np.zeros_like(G)
+    Z[:, max(0, dy):H + min(0, dy), max(0, dx):W + min(0, dx)] = \
+        G[:, max(0, -dy):H + min(0, -dy), max(0, -dx):W + min(0, -dx)]
+    return Z.reshape(len(X), -1)
+
+
+def with_sloppy_copies(X, y, rng, moved=.3, flipped=.02):
+    """Add a copy where some digits sit one square off and a few squares are shaded wrongly."""
+    O = X.copy()
+    which = rng.integers(0, 8, len(X))
+    use = rng.random(len(X)) < moved
+    for i, (a, b) in enumerate([(0, 1), (0, -1), (1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1)]):
+        m = use & (which == i)
+        O[m] = shift(X[m], a, b)
+    O = np.abs(O - (rng.random(O.shape) < flipped)).astype(np.float32)
+    return np.concatenate([X, O]), np.concatenate([y, y])
